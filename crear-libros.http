@@ -1,0 +1,14 @@
+GET http://localhost:8080/api/libros
+
+###
+
+POST http://localhost:8080/api/libros
+Content-Type:application/json
+
+{
+  "titulo": "El principito",
+  "autor": "Antoine de Saint-Exupéry",
+  "disponible": true,
+  "isbn": "978-987-1138-02-0",
+  "numeroPaginas": 96
+}
