@@ -1,0 +1,124 @@
+@startuml
+title UML - Sistema de Biblioteca
+
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+package "controller" {
+    class LibroController {
+        - libroService : LibroService
+        --
+        + crear(libro : Libro) : ResponseEntity<Libro>
+        + listar() : ResponseEntity<List<Libro>>
+        + obtenerPorId(id : Long) : ResponseEntity<Libro>
+        + actualizar(id : Long, libro : Libro) : ResponseEntity<Libro>
+        + eliminar(id : Long) : ResponseEntity<Void>
+    }
+}
+
+package "service" {
+    class LibroService {
+        - libroRepository : LibroRepository
+        --
+        + registrar(libro : Libro) : Libro
+        + listarTodos() : List<Libro>
+        + buscarPorId(id : Long) : Libro
+        + actualizar(id : Long, datos : Libro) : Libro
+        + eliminar(id : Long) : void
+    }
+
+    class BibliotecaService {
+        - recursoRepository : RecursoBibliotecaRepository
+        - prestamoRepository : PrestamoRepository
+        --
+        + guardarRecurso(recurso : RecursoBiblioteca) : RecursoBiblioteca
+        + listarDisponibles() : List<RecursoBiblioteca>
+        + realizarPrestamo(id : Long, usuario : String) : Prestamo
+        + devolverRecurso(id : Long, fecha : LocalDate) : double
+    }
+}
+
+package "repository" {
+    interface JpaRepository<T, ID> <<Spring Data>>
+
+    interface LibroRepository {
+        + existsByIsbn(isbn : String) : boolean
+        + existsByIsbnAndIdNot(isbn : String, id : Long) : boolean
+    }
+
+    interface PrestamoRepository
+
+    interface RecursoBibliotecaRepository {
+        + findByDisponibleTrue() : List<RecursoBiblioteca>
+    }
+
+    JpaRepository <|.. LibroRepository
+    JpaRepository <|.. PrestamoRepository
+    JpaRepository <|.. RecursoBibliotecaRepository
+}
+
+package "model" {
+    abstract class RecursoBiblioteca {
+        - id : Long
+        - titulo : String
+        - autor : String
+        - disponible : boolean
+    }
+
+    class Libro {
+        - isbn : String
+        - numeroPaginas : Integer
+    }
+
+    class Revista {
+        - numeroEdicion : Integer
+        - periodicidad : String
+    }
+
+    class Prestamo {
+        - id : Long
+        - fechaPrestamo : LocalDate
+        - fechaDevolucion : LocalDate
+    }
+
+    RecursoBiblioteca <|-- Libro
+    RecursoBiblioteca <|-- Revista
+    Prestamo "*" --> "1" RecursoBiblioteca : recurso
+}
+
+package "exception" {
+    class GlobalExceptionHandler {
+        + manejarValidaciones(ex : MethodArgumentNotValidException) : ResponseEntity>
+        + manejarNoEncontrado(ex : RecursoNoEncontradoException) : ResponseEntity>
+        + manejarReglaNegocio(ex : ReglaNegocioException) : ResponseEntity>
+    }
+
+    class RecursoNoEncontradoException {
+        + RecursoNoEncontradoException(mensaje : String)
+    }
+
+    class ReglaNegocioException {
+        + ReglaNegocioException(mensaje : String)
+    }
+
+    class RuntimeException <<Java>>
+
+    RuntimeException <|-- RecursoNoEncontradoException
+    RuntimeException <|-- ReglaNegocioException
+}
+
+' Relaciones entre capas
+LibroController --> LibroService
+LibroService --> LibroRepository
+BibliotecaService --> RecursoBibliotecaRepository
+BibliotecaService --> PrestamoRepository
+
+LibroRepository ..> Libro
+PrestamoRepository ..> Prestamo
+RecursoBibliotecaRepository ..> RecursoBiblioteca
+
+GlobalExceptionHandler ..> RecursoNoEncontradoException
+GlobalExceptionHandler ..> ReglaNegocioException
+
+@enduml
